@@ -86,6 +86,22 @@ pip install unicorn && python3 bench/emu.py
 | `bench/emu.py` | executed instructions and code footprint; every emulated result checked bit-for-bit against the host |
 | `bench/hw/esp32c3/` | clock cycles on a real ESP32-C3 (ESP-IDF or Arduino IDE); every result checked against the PC by checksums |
 
+## Examples
+
+Every example uses integer arithmetic only, checks itself against double
+precision and runs as a CTest test. The sensor examples take natural
+logarithms through `examples/logq_ln.h`, which computes ln(a/b) from two
+integers without a division.
+
+| Program | Computation | Largest difference from double |
+|---|---|---|
+| `db_meter.c` | level of 16-bit PCM frames in dBFS | 1.1·10⁻⁵ dB |
+| `ntc_thermistor.c` | NTC temperature from a 12-bit ADC divider (β model) | 0.0055 °C |
+| `step_autotune.c` | τ and dead time from a step response, PI tuning (IMC) | 1 ms |
+| `baro_altitude.c` | altitude from pressure, hypsometric equation | 6.4 mm |
+| `dew_point.c` | dew point from T and RH (Magnus) | 0.0050 °C |
+| `custom_variant.c` | single-variant header made by the generator | — |
+
 ## Repository layout
 
 | Path | Content |
@@ -94,7 +110,7 @@ pip install unicorn && python3 bench/emu.py
 | `tools/` | generator `logqgen.py`, reproducibility check |
 | `tests/` | exhaustive tests |
 | `bench/` | MCU emulation, cross-compilation script, host benchmark, ESP32-C3 hardware benchmark (`bench/hw/esp32c3`) |
-| `examples/` | integer dB meter, generated single-variant header |
+| `examples/` | integer dB meter, generated single-variant header, sensor and control examples (below) |
 | `baselines/` | third-party `log2f`/`log` implementations and the 2023 algorithms, each under its own licence |
 | `results/` | result files cited in the paper |
 

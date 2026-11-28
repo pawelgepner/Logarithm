@@ -238,7 +238,7 @@ For \texttt{A2\_16u} the kernel alone takes \numkernrv/\numkernmz{}
 instructions on RV32IM/Cortex-M0, the fixed-point result from a binary32
 \numfixrv/\numfixmz{}, and from an integer \numintrv/\numintmz.
 
-\section{Illustrative examples}
+\section{Illustrative examples}\label{sec:examples}
 
 \subsection{Choosing and generating a variant}
 A product usually needs one variant. The command
@@ -261,6 +261,58 @@ return (int32_t)(((int64_t)l2 * TEN_LOG10_2_Q28) >> 28);   /* dB, Q8.23 */
 Over 10\,000 synthetic frames the result differs from double precision by at
 most $1.1\cdot10^{-5}$~dB, as predicted by the bound of \texttt{A2\_16u}
 ($3.4\cdot10^{-6}$ in $\log_2$, plus truncation of the energy).
+
+\subsection{Sensor and control computations}
+Four further programs in \texttt{examples/} take a natural logarithm of
+sensor data, which \texttt{examples/logq\_ln.h} obtains as
+$\ln(a/b)=(\log_2 a-\log_2 b)\ln 2$ from two calls of the integer entry
+point; a ratio of two readings therefore needs no division before the
+logarithm. Each program is written in integer arithmetic only (compiled for
+RV32IM, the computing functions call no soft-float routine, only the 64-bit
+integer division of the compiler runtime), is registered as a CTest test and
+checks itself against double precision (Table~\ref{tab:examples}).
+\begin{itemize}
+\item \texttt{ntc\_thermistor.c}: temperature of an NTC thermistor in a
+  voltage divider read by a 12-bit ADC, from the $\beta$ model
+  $T=\beta T_0/(\beta+T_0\ln(R/R_0))$; the same logarithm serves the
+  Steinhart--Hart equation.
+\item \texttt{step\_autotune.c}: identification of a first-order process with
+  dead time from a step response, $\ln((y_\infty-y)/y_\infty)=-(t-L)/\tau$, by a
+  least-squares line through the logarithms of the samples, followed by PI
+  tuning by the IMC rule $K_p=\tau/(K(\lambda+L))$, $T_i=\tau$; one logarithm
+  per sample, on the controller itself.
+\item \texttt{baro\_altitude.c}: altitude from a barometric sensor by the
+  hypsometric equation $h=(R_d/g)\,T_m\ln(p_0/p)$, which needs a logarithm
+  only, whereas the ISA formula $44330\,(1-(p/p_0)^{0.1903})$ needs a power. With
+  $T_m=T_0$ the result is 11~m too high at 1000~m; one correction
+  $T_m=T_0-0.00325\,h$ reduces the error to 0.26~m at 1000~m and 3~m at 3000~m.
+  This program selects \texttt{A3\_16u} instead of \texttt{A2\_16u}, because
+  the error of the latter, $3.4\cdot10^{-6}$ in $\log_2$, amounts to 2~cm.
+\item \texttt{dew\_point.c}: dew point from temperature and relative humidity
+  by the Magnus formula, $\gamma=\ln(\mathrm{RH})+aT/(b+T)$,
+  $T_d=b\gamma/(a-\gamma)$; 64-bit intermediates remove the need to rescale $T$.
+\end{itemize}
+\begin{table}[t]
+\centering\small
+\caption{Integer sensor examples: inputs checked and largest difference from
+the same computation in double precision. The differences are dominated by the
+resolution of the integer output, not by the logarithm.}
+\label{tab:examples}
+\begin{tabular}{llll}
+\toprule
+Program & Inputs checked & Output resolution & Largest difference\\
+\midrule
+\texttt{ntc\_thermistor} & ADC codes 40--4056 & 0.01~$^\circ$C & 0.0055~$^\circ$C\\
+\texttt{step\_autotune} & 600 noisy samples & 1~ms & 1~ms ($\tau$, $L$)\\
+\texttt{baro\_altitude} & 0--3000~m, step 10~m & 1~mm & 6.4~mm\\
+\texttt{dew\_point} & $-20$--$50~^\circ$C, 5--100\,\% RH & 0.01~$^\circ$C & 0.0050~$^\circ$C\\
+\bottomrule
+\end{tabular}
+\end{table}
+In every case the error of the computation is far below that of the sensor:
+one ADC step of the divider is 0.02~$^\circ$C at 25~$^\circ$C, and an
+uncertainty of $\pm2$\,\% RH moves the dew point by 0.4--0.9~$^\circ$C at
+25~$^\circ$C and 30--80\,\% RH.
 
 \subsection{Cost and accuracy against existing implementations}
 Table~\ref{tab:cost} compares full-domain binary32 logarithms. Instruction
@@ -426,10 +478,20 @@ For research, logq provides a reproducible baseline. The generator, the
 exhaustive tests and the emulation harness allow other authors to compare
 new approximations of elementary functions on the same inputs and the same
 emulated cores, and to check claims of speed and accuracy independently of a
-particular board. \authors{Add concrete current uses: projects, theses,
-products or courses that use logq, and any planned integration (e.g.\ in
-reduced-precision function libraries or RISC-V designs). SoftwareX reviewers
-weigh this section heavily.}
+particular board.
+
+In teaching, the sensor and control programs of Section~\ref{sec:examples} serve as
+laboratory exercises and as starting points for student semester projects
+on microcontrollers \authors{name the courses and laboratories, university,
+semester and number of students; state only uses that have taken place or
+are scheduled}. Each exercise covers the whole chain from a physical model
+(thermistor, step response, barometric equation, Magnus formula) to
+integer code on a microcontroller without an FPU, and the self-checks
+against double precision let students verify their own fixed-point
+implementations; the generator lets them trade accuracy for table size and
+measure the effect on the board. \authors{Add other current or planned uses
+(theses, products, integration in reduced-precision function libraries or
+RISC-V designs), only where they exist.}
 
 Two limitations are stated explicitly. On processors with hardware floating
 point, logq is not faster than the C library (on an x86-64 host it is
@@ -452,7 +514,8 @@ including the generator, the exhaustive tests, the emulation harness and the
 scripts that produce every number in this paper, is available under the MIT
 licence. Planned extensions are the inverse function $2^x$ in the same
 framework, which would complete the conversions for logarithmic number
-systems, and variants that keep more input bits for Q31 data.
+systems and give power laws such as $u^\gamma$ for throttle linearisation or
+gamma correction and the exact ISA altitude formula, and variants that keep more input bits for Q31 data.
 
 \section*{Declaration of competing interest}
 \authors{State any competing interests, or: The authors declare that they have
@@ -469,6 +532,13 @@ This research was partially supported by PLGrid Infrastructure at ACK
 Cyfronet AGH in Krak{\'o}w. \authors{Confirm funding statements; decide
 whether the acknowledgement of the Graphcore engineering team from the 2023
 version still applies, since IPU results are no longer reported.}
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used Claude (Anthropic) in
+order to \authors{describe the scope, e.g.: improve the language of the
+manuscript and assist in writing and testing parts of the code and examples}.
+After using this tool, the authors reviewed and edited the content as needed
+and take full responsibility for the content of the published article.
 
 \bibliographystyle{unsrtnat}
 \bibliography{refs}

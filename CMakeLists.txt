@@ -34,6 +34,13 @@ if(LOGQ_BUILD_TESTS)
   target_link_libraries(db_meter PRIVATE logq ${M_LIB})
   add_test(NAME example_db_meter COMMAND db_meter)
 
+  # Sensor and control examples (natural logarithm via examples/logq_ln.h).
+  foreach(ex ntc_thermistor step_autotune baro_altitude dew_point)
+    add_executable(${ex} examples/${ex}.c)
+    target_link_libraries(${ex} PRIVATE logq ${M_LIB})
+    add_test(NAME example_${ex} COMMAND ${ex})
+  endforeach()
+
   find_package(Python3 COMPONENTS Interpreter)
   if(Python3_FOUND)
     add_custom_command(
