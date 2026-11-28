@@ -19,8 +19,6 @@
 #define NS      600                 /* 300 s of response */
 #define DU      1000                /* input step, in actuator units (per mille) */
 
-static const double TAU_TRUE = 40.0, L_TRUE = 5.0, GAIN_TRUE = 3.0;  /* counts/unit */
-
 struct fopdt { int32_t tau_ms, l_ms, k_milli, kp_micro; };
 
 static struct fopdt identify(const uint16_t *y, int n, int32_t lambda_ms)
@@ -48,6 +46,9 @@ static struct fopdt identify(const uint16_t *y, int n, int32_t lambda_ms)
     r.kp_micro = (int32_t)(1000000000LL * r.tau_ms / ((int64_t)r.k_milli * (lambda_ms + r.l_ms)));
     return r;
 }
+
+#ifndef LOGQ_EXAMPLE_NO_MAIN
+static const double TAU_TRUE = 40.0, L_TRUE = 5.0, GAIN_TRUE = 3.0;  /* counts/unit */
 
 static void identify_double(const uint16_t *y, int n, double *tau, double *l)
 {
@@ -91,3 +92,4 @@ int main(void)
     printf("true    : tau = %.3f s, L = %.3f s, K = %.3f\n", TAU_TRUE, L_TRUE, GAIN_TRUE);
     return fabs(r.tau_ms / 1000.0 - tau_d) > 0.005 || fabs(r.l_ms / 1000.0 - l_d) > 0.005;
 }
+#endif

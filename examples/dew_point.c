@@ -27,6 +27,7 @@ static int32_t dew_point_centi(int32_t t_c, uint32_t rh)
     return (int32_t)((num + (num < 0 ? -den / 2 : den / 2)) / den);
 }
 
+#ifndef LOGQ_EXAMPLE_NO_MAIN
 static double dew_point_double(double t, double rh)
 {
     double g = log(rh / 100.0) + 17.62 * t / (243.12 + t);
@@ -48,3 +49,4 @@ int main(void)
     printf("-20..50 C, 5..100 %%: largest difference from double precision %.4f C\n", worst);
     return worst > 0.01;
 }
+#endif

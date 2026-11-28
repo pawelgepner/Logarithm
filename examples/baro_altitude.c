@@ -19,9 +19,9 @@
 #include <stdio.h>
 #include <math.h>
 /* Centimetres matter here, so this example uses the cubic variant A3_16u
- * (log2 error 1e-7, i.e. 1 mm at 1000 m) instead of the default A2_16u
+ * (ln_q23_ratio_a3)
+ * with log2 error 1e-7, i.e. 1 mm at 1000 m, instead of the default A2_16u
  * (3.4e-6, about 2 cm). */
-#define LOGQ_LN_LOG2 logq_A3_16u_q23_u32
 #include "logq_ln.h"
 
 #define RG_Q16  1918314             /* R_d/g = 29.27121 m/K, as mm per mK, in Q16 */
@@ -29,7 +29,7 @@
 /* Altitude in millimetres; p and p0 in Q24.8 Pa, t0 in mK. */
 static int32_t altitude_mm(uint32_t p_q8, uint32_t p0_q8, int32_t t0_mk, int corrected)
 {
-    int32_t l = ln_q23_ratio(p0_q8, p_q8);                        /* ln(p0/p), Q8.23 */
+    int32_t l = ln_q23_ratio_a3(p0_q8, p_q8);                        /* ln(p0/p), Q8.23 */
     int64_t h = (((RG_Q16 * (int64_t)t0_mk) >> 16) * l) >> 23;
     if (corrected) {
         int64_t tm = t0_mk - h * 13 / 4000;                       /* 0.00325 mK/mm */
@@ -38,6 +38,7 @@ static int32_t altitude_mm(uint32_t p_q8, uint32_t p0_q8, int32_t t0_mk, int cor
     return (int32_t)h;
 }
 
+#ifndef LOGQ_EXAMPLE_NO_MAIN
 static double altitude_double(double p, double p0, double t0, int corrected)
 {
     double l = log(p0 / p), h = 29.27121 * t0 * l;
@@ -63,3 +64,4 @@ int main(void)
     printf("0..3000 m: largest difference from double precision %.4f m\n", worst);
     return worst > 0.01;
 }
+#endif

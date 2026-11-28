@@ -34,3 +34,35 @@ window with verbose compilation enabled). Then:
 riscv32-esp-elf-nm -S --size-sort -t d log2_v3_esp32c3.ino.elf | grep -E ' [tTrR] (f_|q_|k_|u_|ln_|b_|l_|logq_|__log2f_data)' > sizes_esp32c3.txt
 riscv32-esp-elf-readelf -p .comment log2_v3_esp32c3.ino.elf      # compiler version
 ```
+
+# Sensor and control examples on ESP32-C3 (`logq_examples_esp32c3`)
+
+Clock cycles of the four integer examples in `examples/` (NTC thermistor,
+step-response PI tuning, barometric altitude, dew point) against the same
+computations written with `float` and `logf`/`powf`, as usually done on a
+microcontroller.
+
+1. `python3 make_sketch.py` copies `logq.h`, `logq_tables.h`,
+   `examples/logq_ln.h` and the four examples (as `ex_*.h`) into
+   `logq_examples_esp32c3/`.
+2. Open `logq_examples_esp32c3/logq_examples_esp32c3.ino`, set `BOARD_NAME`,
+   upload, open the serial monitor at 115200 baud (built at `-Os` through
+   `build_opt.h`).
+3. Copy the lines starting with `CSV,` into `results/hw_esp32c3_examples.csv`.
+   The last line must read `checksum mismatches: 0`: the integer results are
+   then identical to those on a PC (`examples_host.c`, run by CTest as
+   `example_esp32c3_checksums`; the same checksums were also obtained for
+   RV32IMC in an emulator).
+
+Columns: `mean/min/max_cycles_net` per call with interrupts disabled, minus
+the cost of the timing harness (printed first); for `step_autotune` one call
+is the whole identification from 600 samples. For the float versions,
+`max_diff_vs_int` is the largest difference from the integer result in the
+given unit (for `float_powf_isa` it is mostly the difference between the ISA
+formula and the hypsometric one, about 3 m at 3000 m).
+
+Code sizes, from the `.elf` in the Arduino build folder:
+
+```sh
+riscv32-esp-elf-nm -S --size-sort -t d logq_examples_esp32c3.ino.elf | grep -E ' [tTrR] (i_|f_|logq_|ntc_|identify|altitude_mm|dew_point_centi|logf|powf|__ieee754)' > results/sizes_esp32c3_examples.txt
+```

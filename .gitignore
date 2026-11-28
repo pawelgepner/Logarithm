@@ -23,3 +23,7 @@ bench/hw/esp32c3/arduino/log2_v3_esp32c3/cmsis_log_q31.c
 # ESP-IDF build output
 bench/hw/esp32c3/sdkconfig
 bench/hw/esp32c3/sdkconfig.old
+bench/hw/esp32c3/arduino/logq_examples_esp32c3/logq.h
+bench/hw/esp32c3/arduino/logq_examples_esp32c3/logq_tables.h
+bench/hw/esp32c3/arduino/logq_examples_esp32c3/logq_ln.h
+bench/hw/esp32c3/arduino/logq_examples_esp32c3/ex_*.h

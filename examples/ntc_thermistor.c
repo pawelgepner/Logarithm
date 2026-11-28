@@ -31,6 +31,7 @@ static int32_t ntc_centi_celsius(uint32_t adc)
     return (int32_t)((t_mk - 273150 + (t_mk >= 273150 ? 5 : -5)) / 10);
 }
 
+#ifndef LOGQ_EXAMPLE_NO_MAIN
 static double ntc_reference(unsigned adc)
 {
     double r = (double)R_FIX * adc / (R0 * (double)(ADC_FS - adc));
@@ -51,3 +52,4 @@ int main(void)
            "(output resolution 0.01 C; one ADC step at 25 C is %.3f C)\n", worst, lsb);
     return worst > 0.01;
 }
+#endif

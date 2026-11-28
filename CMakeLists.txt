@@ -41,6 +41,17 @@ if(LOGQ_BUILD_TESTS)
     add_test(NAME example_${ex} COMMAND ${ex})
   endforeach()
 
+  # PC build of the ESP32-C3 examples benchmark: checks the checksums expected on the board.
+  set(EXS ${CMAKE_CURRENT_BINARY_DIR}/esp32c3_examples)
+  foreach(ex ntc_thermistor step_autotune baro_altitude dew_point)
+    configure_file(examples/${ex}.c ${EXS}/ex_${ex}.h COPYONLY)
+  endforeach()
+  set(EXSK bench/hw/esp32c3/arduino/logq_examples_esp32c3)
+  add_executable(esp32c3_examples_host ${EXSK}/examples_core.c bench/hw/esp32c3/arduino/examples_host.c)
+  target_include_directories(esp32c3_examples_host PRIVATE ${EXS} ${EXSK} examples)
+  target_link_libraries(esp32c3_examples_host PRIVATE logq ${M_LIB})
+  add_test(NAME example_esp32c3_checksums COMMAND esp32c3_examples_host)
+
   find_package(Python3 COMPONENTS Interpreter)
   if(Python3_FOUND)
     add_custom_command(
