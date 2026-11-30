@@ -322,6 +322,37 @@ one ADC step of the divider is 0.02~$^\circ$C at 25~$^\circ$C, and an
 uncertainty of $\pm2$\,\% RH moves the dew point by 0.4--0.9~$^\circ$C at
 25~$^\circ$C and 30--80\,\% RH.
 
+On the ESP32-C3 board of Section~\ref{sec:mcu}, built in the same way, the
+sketch \texttt{bench/hw/esp32c3/arduino/logq\_examples\_esp32c3} runs each
+integer program on inputs covering the ranges of Table~\ref{tab:examples}
+(314 pressures from 101\,300 to 70\,000~Pa, 1420 pairs of $T$ and RH) and compares a
+checksum of its results with the value computed on the PC; all four match.
+The same computations in binary32 with \texttt{logf} and soft-float
+arithmetic take 6--20 times more cycles (Table~\ref{tab:examples-esp}), and
+the ISA altitude formula with \texttt{powf} 33 times more; the gain is
+smallest where 64-bit divisions, rather than the logarithm, dominate the
+integer code.
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Clock cycles per call of the sensor examples on ESP32-C3 (RV32IMC,
+160~MHz, \texttt{-Os}): mean over the inputs, net
+of the call overhead. The binary32 versions differ from the integer results by
+at most one unit of the output (barometer: 7~mm).}
+\label{tab:examples-esp}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Program & logq, integer & binary32, \texttt{logf} & Ratio \\
+\midrule
+\texttt{ntc\_thermistor} (per ADC code) & 775 & 4699 & 6.1 \\
+\texttt{step\_autotune} (600 samples) & 66\,107 & 1\,294\,875 & 19.6 \\
+\texttt{baro\_altitude} (per reading) & 354 & 4166 & 11.8 \\
+\quad ISA formula with \texttt{powf} & & 11\,605 & 32.8 \\
+\texttt{dew\_point} (per reading) & 565 & 4600 & 8.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Cost and accuracy against existing implementations}
 Table~\ref{tab:cost} compares full-domain binary32 logarithms. Instruction
 counts come from running each function in the Unicorn emulator
@@ -378,7 +409,7 @@ Function & Max.\ error & RMS error & RV32IM & Cortex-M0 & Bytes (M0) \\
 \end{tabular}
 \end{table}
 
-\subsection{Measurements on a microcontroller}
+\subsection{Measurements on a microcontroller}\label{sec:mcu}
 The library was also run on a Waveshare ESP32-C3-Zero board (ESP32-C3FH4,
 RV32IMC, 160~MHz, no FPU) with ESP-IDF v5.5.5, built through the Arduino core
 for ESP32 3.3.12 with GCC 14.2.0 at \texttt{-Os}, the optimisation level of
