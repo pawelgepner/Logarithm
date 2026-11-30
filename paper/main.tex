@@ -479,18 +479,27 @@ new approximations of elementary functions on the same inputs and the same
 emulated cores, and to check claims of speed and accuracy independently of a
 particular board.
 
-In teaching, the sensor and control programs of Section~\ref{sec:examples} serve as
-laboratory exercises and as starting points for student semester projects
-on microcontrollers \authors{name the courses and laboratories, university,
-semester and number of students; state only uses that have taken place or
-are scheduled}. Each exercise covers the whole chain from a physical model
-(thermistor, step response, barometric equation, Magnus formula) to
-integer code on a microcontroller without an FPU, and the self-checks
-against double precision let students verify their own fixed-point
-implementations; the generator lets them trade accuracy for table size and
-measure the effect on the board. \authors{Add other current or planned uses
-(theses, products, integration in reduced-precision function libraries or
-RISC-V designs), only where they exist.}
+In teaching, logq and the programs of Section~\ref{sec:examples} are used
+at Koszalin University of Technology \authors{confirm the start, e.g.\ from the
+summer semester of 2026/27} in two courses. In the laboratory of computer
+measurement, monitoring and diagnostic systems (Electronics and
+Telecommunications, 6th semester, 5--10 students) students implement
+computational algorithms on microcontrollers and use them to serve sensors:
+they convert ADC readings into physical values and transmit the processed
+data from the microcontroller to a host computer. In Microprocessors and
+Embedded Systems (Computer Science, 4th semester, 20--25 students) logq serves
+as a case study of optimising numerical code for a given microcontroller
+architecture, showing how faster processing is obtained with smaller hardware
+resources. Each exercise covers the whole chain from a physical model
+(thermistor, step response, barometric equation, Magnus formula) to integer
+code on a core without an FPU; the self-checks against double precision let
+students verify their own fixed-point implementations, and the generator lets
+them trade accuracy for table size and measure the effect on the board. The
+library is also the subject of proposed engineering and master's theses in
+both programmes, for example ``Adaptation and implementation of dedicated
+computational algorithms for a selected MCU core'' and ``Acceleration of
+arithmetic operations for faster sensor handling in low-energy
+microcontrollers''.
 
 Two limitations are stated explicitly. On processors with hardware floating
 point, logq is not faster than the C library (on an x86-64 host it is
